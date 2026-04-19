@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>星星三角比島 2.0 - 專業修正版</title>
+    <title>星星三角比島 2.0</title>
     <style>
         :root { --p: #a29bfe; --s: #55efc4; --a: #ffeaa7; --bg: #0f172a; }
         body { margin: 0; font-family: 'Segoe UI', 'PingFang HK', sans-serif; background: var(--bg); color: white; overflow: hidden; touch-action: manipulation; }
@@ -27,7 +27,7 @@
         .btn { background: rgba(255,255,255,0.1); border: 1px solid #fff; color: white; padding: 15px 5px; border-radius: 12px; cursor: pointer; text-align: center; font-weight: bold; }
         .btn:active { background: var(--p); }
 
-        .frac-input { width: 80px; height: 50px; border: 3px solid #fff; border-radius: 10px; font-size: 1.8rem; display: flex; align-items: center; justify-content: center; }
+        .frac-input { width: 80px; height: 50px; border: 3px solid #fff; border-radius: 10px; font-size: 1.8rem; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.2); }
         .frac-input.focus { border-color: var(--s); box-shadow: 0 0 15px var(--s); }
         .frac-line { width: 100px; height: 3px; background: #fff; margin: 5px 0; }
 
@@ -50,7 +50,7 @@
         <div class="node" onclick="startLevel(2)" id="n2"><span>🔍 第二關：邊名辨識</span><small id="s2">0/25</small></div>
         <div class="node" onclick="startLevel(3)" id="n3"><span>🌌 第三關：星雲比例</span><small id="s3">0/25</small></div>
         <div class="node" onclick="startLevel(4)" id="n4"><span>🔮 第四關：三角封印</span><small id="s4">0/25</small></div>
-        <div class="node" onclick="startLevel(5)" id="n5"><span>⚔️ 第五關：三國應用戰</span><small id="s5">0/25</small></div>
+        <div class="node" onclick="startLevel(5)" id="n5"><span>⚔️ 第五關：三角應用戰</span><small id="s5">0/25</small></div>
     </div>
     <h2 id="total-score" style="color: var(--a);">總積分：0</h2>
 </div>
@@ -63,7 +63,7 @@
     </div>
 
     <div class="glass" style="text-align:center;">
-        <p id="q-text" style="min-height: 3em; display: flex; align-items: center; justify-content: center;">載入中...</p>
+        <p id="q-text" style="min-height: 3.5em; display: flex; align-items: center; justify-content: center; padding: 0 10px;">載入中...</p>
         
         <div id="stage">
             <svg id="svg" viewBox="0 0 400 300" style="width:95%; height:95%;"></svg>
@@ -88,7 +88,7 @@
             <div class="grid" style="grid-template-columns: repeat(4, 1fr);">
                 <div class="btn" onclick="numIn(1)">1</div><div class="btn" onclick="numIn(2)">2</div><div class="btn" onclick="numIn(3)">3</div><div class="btn" onclick="numIn(4)">4</div>
                 <div class="btn" onclick="numIn(5)">5</div><div class="btn" onclick="numIn(6)">6</div><div class="btn" onclick="numIn(7)">7</div><div class="btn" onclick="numIn(8)">8</div>
-                <div class="btn" onclick="numIn(9)">9</div><div class="btn" onclick="numIn(0)">0</div><div class="btn" style="color:red" onclick="numIn('C')">C</div><div class="btn" style="background:var(--s); color:#000;" onclick="handleVerify()">OK</div>
+                <div class="btn" onclick="numIn(9)">9</div><div class="btn" onclick="numIn(0)">0</div><div class="btn" style="color:#ff7675" onclick="numIn('C')">C</div><div class="btn" style="background:var(--s); color:#000;" onclick="handleVerify()">OK</div>
             </div>
         </div>
 
@@ -105,7 +105,7 @@
 
 <script>
     const starContainer = document.getElementById('stars');
-    for(let i=0; i<80; i++){
+    for(let i=0; i<100; i++){
         let s = document.createElement('div');
         s.className = 'star';
         s.style.left = Math.random()*100+'%'; s.style.top = Math.random()*100+'%';
@@ -130,8 +130,8 @@
             {q:"求 sin θ 的化簡值？", t:"3", b:"5", draw:{o:6, a:8, h:10}},
             {q:"求 cos θ 的化簡值？", t:"4", b:"5", draw:{o:6, a:8, h:10}},
             {q:"求 tan θ 的化簡值？", t:"3", b:"4", draw:{o:6, a:8, h:10}},
-            {q:"若三角形放大，對邊變 9，斜邊變 15，求 sin θ 的化簡值？", t:"3", b:"5", draw:{o:9, a:12, h:15}},
-            {q:"若鄰邊變 12，斜邊變 15，求 cos θ 的化簡值？", t:"4", b:"5", draw:{o:9, a:12, h:15}}
+            {q:"若三角形放大，對邊變 9，斜邊變 15，求 sin θ 化簡值？", t:"3", b:"5", draw:{o:9, a:12, h:15}},
+            {q:"若鄰邊變 12，斜邊變 15，求 cos θ 化簡值？", t:"4", b:"5", draw:{o:9, a:12, h:15}}
         ]},
         4: { name: "三角封印", tasks: [
             {q:"對邊 / 斜邊 是什麼？", a:"sin θ"},
@@ -140,13 +140,13 @@
             {q:"哪一個比值不使用斜邊？", a:"tan θ"},
             {q:"sin, cos, tan 統稱為？", a:"三角比"}
         ]},
-        5: { name: "三國應用戰", tasks: [
-            {q:"城牆高 9，斜邊 15，求 sin θ 的化簡值？", t:"3", b:"5", draw:{o:9, a:12, h:15}},
-            {q:"雲梯長 13，靠牆底距 12，求 cos θ？", t:"12", b:"13", draw:{o:5, a:12, h:13}},
-            {q:"【畢氏定理】對邊 3，鄰邊 4，先求斜邊，再求 sin θ？", t:"3", b:"5", draw:{o:3, a:4, h:"?"}},
-            {q:"【畢氏定理】鄰邊 12，斜邊 13，先求對邊，再求 tan θ？", t:"5", b:"12", draw:{o:"?", a:12, h:13}},
-            {q:"【終極挑戰】對邊 8，鄰邊 15，先求斜邊，再求 cos θ？", t:"15", b:"17", draw:{o:8, a:15, h:"?"}}
-        ]}
+        5: { name: "三角應用戰", tasks: [
+            {q:"城牆高(對)為 9，斜邊為 15，求 sin θ 的化簡值？", t:"3", b:"5", draw:{o:9, a:12, h:15}},
+            {q:"雲梯長(斜) 13，靠牆底距(鄰) 12，求 cos θ？", t:"12", b:"13", draw:{o:5, a:12, h:13}},
+            {q:"【畢氏定理】對邊 6，鄰邊 8，先求斜邊，再求 sin θ？", t:"3", b:"5", draw:{o:6, a:8, h:"?"}},
+            {q:"【畢氏定理】鄰邊 5，斜邊 13，先求對邊，再求 tan θ？", t:"12", b:"5", draw:{o:"?", a:5, h:13}},
+            {q:"【終極挑戰】對邊 8，斜邊 17，先求鄰邊，再求 tan θ？", t:"8", b:"15", draw:{o:8, a:"?", h:17}}
+        ] }
     };
 
     function startLevel(lv) {
@@ -157,7 +157,7 @@
     }
 
     function loadTask() {
-        // 重置輸入格
+        // 重要：載入新題，徹底清空輸入緩存
         uT = ""; uB = ""; uChoice = "";
         document.getElementById('box-t').innerText = "?";
         document.getElementById('box-b').innerText = "?";
@@ -177,10 +177,10 @@
             document.getElementById('stage').style.display = "none";
             document.getElementById('mode-sum').style.display = "block";
             document.getElementById('next-btn').style.display = "block";
-            document.getElementById('q-text').innerText = "請完成誓言公式";
+            document.getElementById('q-text').innerText = "請回憶誓言，完成空白處：";
             const words = ["參考角角度","面積","放大","比值","周界"].sort(()=>Math.random()-0.5);
             document.getElementById('word-bank').innerHTML = words.map(w => `<div class="btn" onclick="fillSlot('${w}')">${w}</div>`).join('');
-        } else if(curLv === 3 || (curLv === 5 && curQ <= 5)) {
+        } else if(task.t) {
             document.getElementById('q-text').innerText = task.q;
             drawDynamicTri(task.draw);
             document.getElementById('mode-math').style.display = "block";
@@ -198,38 +198,30 @@
         }
     }
 
-    // 動態繪製三角形，保證長度比例正確
     function drawDynamicTri(d) {
         const svg = document.getElementById('svg');
-        // 設定基礎比例：若無數據則用3:4:5預設
-        const oVal = (typeof d.o === 'number') ? d.o : 3;
-        const aVal = (typeof d.a === 'number') ? d.a : 4;
+        const oVal = (typeof d.o === 'number') ? d.o : 8;
+        const aVal = (typeof d.a === 'number') ? d.a : 15;
         
-        // 放大倍率調整
-        const scale = Math.min(180/oVal, 250/aVal, 40);
+        const scale = Math.min(180/oVal, 240/aVal, 35);
         const h = oVal * scale;
         const w = aVal * scale;
+        const startX = 80, startY = 240;
         
-        const startX = 80;
-        const startY = 250;
-        
-        // 顏色判斷
         const oCol = d.o === "紅" ? "red" : "#333";
         const aCol = d.a === "紅" ? "red" : "#333";
         const hCol = d.h === "紅" ? "red" : "#333";
 
         svg.innerHTML = `
             <path d="M ${startX} ${startY} L ${startX+w} ${startY} L ${startX} ${startY-h} Z" fill="none" stroke="#333" stroke-width="4"/>
-            <line x1="${startX}" y1="${startY}" x2="${startX}" y2="${startY-h}" stroke="${oCol}" stroke-width="${d.o==="紅"?8:4}" />
-            <line x1="${startX}" y1="${startY}" x2="${startX+w}" y2="${startY}" stroke="${aCol}" stroke-width="${d.a==="紅"?8:4}" />
-            <line x1="${startX}" y1="${startY-h}" x2="${startX+w}" y2="${startY}" stroke="${hCol}" stroke-width="${d.h==="紅"?8:4}" />
-            
+            <line x1="${startX}" y1="${startY}" x2="${startX}" y2="${startY-h}" stroke="${oCol}" stroke-width="${d.o==="紅"?10:4}" />
+            <line x1="${startX}" y1="${startY}" x2="${startX+w}" y2="${startY}" stroke="${aCol}" stroke-width="${d.a==="紅"?10:4}" />
+            <line x1="${startX}" y1="${startY-h}" x2="${startX+w}" y2="${startY}" stroke="${hCol}" stroke-width="${d.h==="紅"?10:4}" />
             <path d="M ${startX} ${startY-20} L ${startX+20} ${startY-20} L ${startX+20} ${startY}" fill="none" stroke="#333" stroke-width="2"/>
-            <text x="${startX+w-40}" y="${startY-10}" font-size="24">θ</text>
-            
-            <text x="${startX-45}" y="${startY-h/2}" font-size="20" fill="${oCol}">${d.o}</text>
-            <text x="${startX+w/2}" y="${startY+35}" font-size="20" fill="${aCol}">${d.a}</text>
-            <text x="${startX+w/2+10}" y="${startY-h/2-10}" font-size="20" fill="${hCol}">${d.h}</text>
+            <text x="${startX+w-40}" y="${startY-10}" font-size="28" font-weight="bold">θ</text>
+            <text x="${startX-55}" y="${startY-h/2}" font-size="22" font-weight="bold" fill="${oCol==='red'?'red':'#d63031'}">${d.o}</text>
+            <text x="${startX+w/2}" y="${startY+35}" font-size="22" font-weight="bold" fill="${aCol==='red'?'red':'#0984e3'}">${d.a}</text>
+            <text x="${startX+w/2+10}" y="${startY-h/2-10}" font-size="22" font-weight="bold" fill="${hCol==='red'?'red':'#6c5ce7'}">${d.h}</text>
         `;
     }
 
@@ -265,13 +257,16 @@
             if(curLv !== 1) lScore += 5;
             showReward();
         } else {
-            alert("❌ 數值或比例不正確！記得分數要「化簡」喔。");
+            alert("❌ 答案不正確！請檢查是否已「化簡」分數，或重算一遍。");
         }
     }
 
     function showReward() {
-        const rw = document.getElementById('reward');
-        rw.style.display = 'flex';
+        const msgs = ["星光閃耀！", "智慧過人！", "太精準了！", "守護者為你鼓掌！"];
+        const imgs = ["star", "trophy", "medal", "thumb-up"];
+        document.getElementById('rw-msg').innerText = msgs[Math.floor(Math.random()*msgs.length)];
+        document.getElementById('rw-img').src = `https://img.icons8.com/bubbles/200/${imgs[Math.floor(Math.random()*imgs.length)]}.png`;
+        document.getElementById('reward').style.display = 'flex';
     }
 
     function closeReward() {
