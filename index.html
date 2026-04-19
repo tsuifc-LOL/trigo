@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>星星三角比島 2.0 - 專業修正版</title>
+    <style>
+        :root { --p: #a29bfe; --s: #55efc4; --a: #ffeaa7; --bg: #0f172a; }
+        body { margin: 0; font-family: 'Segoe UI', 'PingFang HK', sans-serif; background: var(--bg); color: white; overflow: hidden; touch-action: manipulation; }
+        
+        .sky { position: fixed; inset: 0; background: radial-gradient(circle at center, #1e272e 0%, #0f172a 100%); z-index: -1; }
+        .star { position: absolute; background: white; border-radius: 50%; opacity: 0.5; animation: twinkle 3s infinite; }
+        @keyframes twinkle { 0%, 100% { opacity: 0.3; transform: scale(1); } 50% { opacity: 1; transform: scale(1.2); } }
+
+        .page { display: none; width: 100vw; height: 100vh; flex-direction: column; align-items: center; padding: 20px; box-sizing: border-box; overflow-y: auto; }
+        .active { display: flex; }
+
+        .glass { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 25px; padding: 20px; width: 90%; max-width: 450px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+        
+        .node { margin: 12px 0; cursor: pointer; transition: 0.3s; position: relative; display: flex; justify-content: space-between; align-items: center; }
+        .node:hover { transform: scale(1.02); background: rgba(255,255,255,0.2); }
+        .done { border-left: 8px solid var(--s); }
+
+        #stage { width: 100%; max-width: 400px; height: 220px; background: #fff; border-radius: 20px; margin: 15px 0; display: flex; align-items: center; justify-content: center; }
+        
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+        .btn { background: rgba(255,255,255,0.1); border: 1px solid #fff; color: white; padding: 15px 5px; border-radius: 12px; cursor: pointer; text-align: center; font-weight: bold; }
+        .btn:active { background: var(--p); }
+
+        .frac-input { width: 80px; height: 50px; border: 3px solid #fff; border-radius: 10px; font-size: 1.8rem; display: flex; align-items: center; justify-content: center; }
+        .frac-input.focus { border-color: var(--s); box-shadow: 0 0 15px var(--s); }
+        .frac-line { width: 100px; height: 3px; background: #fff; margin: 5px 0; }
+
+        .drop-zone { border-bottom: 2px solid var(--a); color: var(--a); min-width: 60px; display: inline-block; text-align: center; cursor: pointer; padding: 0 5px; }
+        .hint { font-size: 0.8rem; color: #ccc; margin-top: 5px; }
+
+        #reward { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 1000; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .reward-img { width: 120px; margin-bottom: 20px; animation: bounce 2s infinite; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    </style>
+</head>
+<body>
+
+<div class="sky" id="stars"></div>
+
+<div id="p-map" class="page active">
+    <h1 style="text-shadow: 0 0 15px var(--p);">✨ 星星三角比島</h1>
+    <div class="glass" style="margin-bottom: 20px;">
+        <div class="node" onclick="startLevel(1)" id="n1"><span>📜 第一關：開島誓言</span><small id="s1">0/25</small></div>
+        <div class="node" onclick="startLevel(2)" id="n2"><span>🔍 第二關：邊名辨識</span><small id="s2">0/25</small></div>
+        <div class="node" onclick="startLevel(3)" id="n3"><span>🌌 第三關：星雲比例</span><small id="s3">0/25</small></div>
+        <div class="node" onclick="startLevel(4)" id="n4"><span>🔮 第四關：三角封印</span><small id="s4">0/25</small></div>
+        <div class="node" onclick="startLevel(5)" id="n5"><span>⚔️ 第五關：三國應用戰</span><small id="s5">0/25</small></div>
+    </div>
+    <h2 id="total-score" style="color: var(--a);">總積分：0</h2>
+</div>
+
+<div id="p-game" class="page">
+    <div style="width:100%; display:flex; justify-content:space-between; margin-bottom: 10px;">
+        <button onclick="toHome()">🏠 撤退</button>
+        <span id="lv-title">關卡</span>
+        <span id="q-idx">1/5</span>
+    </div>
+
+    <div class="glass" style="text-align:center;">
+        <p id="q-text" style="min-height: 3em; display: flex; align-items: center; justify-content: center;">載入中...</p>
+        
+        <div id="stage">
+            <svg id="svg" viewBox="0 0 400 300" style="width:95%; height:95%;"></svg>
+        </div>
+
+        <div id="mode-sum" style="display:none; line-height:2.5;">
+            只要 <span id="slot1" class="drop-zone" onclick="clearSlot(1)">____</span> 固定，<br>
+            無論直角三角形 <span id="slot2" class="drop-zone" onclick="clearSlot(2)">____</span> 多少倍，<br>
+            其邊長的 <span id="slot3" class="drop-zone" onclick="clearSlot(3)">____</span> 永遠不變。
+            <p class="hint">(提示：按橫線可刪除再輸入)</p>
+            <div id="word-bank" class="grid" style="margin-top:15px; grid-template-columns: 1fr 1fr;"></div>
+        </div>
+
+        <div id="mode-choice" class="grid" style="display:none;"></div>
+
+        <div id="mode-math" style="display:none;">
+            <div style="display:flex; flex-direction:column; align-items:center; margin-bottom:15px;">
+                <div id="box-t" class="frac-input focus" onclick="setFocus('t')">?</div>
+                <div class="frac-line"></div>
+                <div id="box-b" class="frac-input" onclick="setFocus('b')">?</div>
+            </div>
+            <div class="grid" style="grid-template-columns: repeat(4, 1fr);">
+                <div class="btn" onclick="numIn(1)">1</div><div class="btn" onclick="numIn(2)">2</div><div class="btn" onclick="numIn(3)">3</div><div class="btn" onclick="numIn(4)">4</div>
+                <div class="btn" onclick="numIn(5)">5</div><div class="btn" onclick="numIn(6)">6</div><div class="btn" onclick="numIn(7)">7</div><div class="btn" onclick="numIn(8)">8</div>
+                <div class="btn" onclick="numIn(9)">9</div><div class="btn" onclick="numIn(0)">0</div><div class="btn" style="color:red" onclick="numIn('C')">C</div><div class="btn" style="background:var(--s); color:#000;" onclick="handleVerify()">OK</div>
+            </div>
+        </div>
+
+        <button id="next-btn" class="btn" style="margin-top:20px; width:100%; background:var(--s); color:#000; display:none;" onclick="handleVerify()">確定送出</button>
+    </div>
+</div>
+
+<div id="reward">
+    <img id="rw-img" class="reward-img" src="https://img.icons8.com/bubbles/200/star.png">
+    <h2 id="rw-msg">漂亮！</h2>
+    <p id="rw-sub">星空守護者對你的智慧感到驚訝！</p>
+    <button class="btn" style="padding:10px 40px; background:var(--p)" onclick="closeReward()">繼續前進</button>
+</div>
+
+<script>
+    const starContainer = document.getElementById('stars');
+    for(let i=0; i<80; i++){
+        let s = document.createElement('div');
+        s.className = 'star';
+        s.style.left = Math.random()*100+'%'; s.style.top = Math.random()*100+'%';
+        s.style.width = s.style.height = Math.random()*3+'px';
+        starContainer.appendChild(s);
+    }
+
+    let curLv=0, curQ=1, lScore=0, focusSide='t', uT="", uB="", uChoice="";
+    let scores = {1:0, 2:0, 3:0, 4:0, 5:0};
+    let slots = {1:"", 2:"", 3:""};
+
+    const DB = {
+        1: { name: "開島誓言", tasks: [{a:["參考角角度","放大","比值"]}] },
+        2: { name: "邊名辨識", tasks: [
+            {q:"θ 角 正對面 的邊是？", a:"對邊", draw:{o:"紅", a:"", h:""}},
+            {q:"直角 正對面 最長的邊是？", a:"斜邊", draw:{o:"", a:"", h:"紅"}},
+            {q:"θ 角 旁邊（非斜邊）的是？", a:"鄰邊", draw:{o:"", a:"紅", h:""}},
+            {q:"這條與 θ 角相鄰且不是斜邊的稱為？", a:"鄰邊", draw:{o:"", a:"紅", h:""}},
+            {q:"直角三角形中最長的邊稱為？", a:"斜邊", draw:{o:"", a:"", h:"紅"}}
+        ]},
+        3: { name: "星雲比例", tasks: [
+            {q:"求 sin θ 的化簡值？", t:"3", b:"5", draw:{o:6, a:8, h:10}},
+            {q:"求 cos θ 的化簡值？", t:"4", b:"5", draw:{o:6, a:8, h:10}},
+            {q:"求 tan θ 的化簡值？", t:"3", b:"4", draw:{o:6, a:8, h:10}},
+            {q:"若三角形放大，對邊變 9，斜邊變 15，求 sin θ 的化簡值？", t:"3", b:"5", draw:{o:9, a:12, h:15}},
+            {q:"若鄰邊變 12，斜邊變 15，求 cos θ 的化簡值？", t:"4", b:"5", draw:{o:9, a:12, h:15}}
+        ]},
+        4: { name: "三角封印", tasks: [
+            {q:"對邊 / 斜邊 是什麼？", a:"sin θ"},
+            {q:"鄰邊 / 斜邊 是什麼？", a:"cos θ"},
+            {q:"對邊 / 鄰邊 是什麼？", a:"tan θ"},
+            {q:"哪一個比值不使用斜邊？", a:"tan θ"},
+            {q:"sin, cos, tan 統稱為？", a:"三角比"}
+        ]},
+        5: { name: "三國應用戰", tasks: [
+            {q:"城牆高 9，斜邊 15，求 sin θ 的化簡值？", t:"3", b:"5", draw:{o:9, a:12, h:15}},
+            {q:"雲梯長 13，靠牆底距 12，求 cos θ？", t:"12", b:"13", draw:{o:5, a:12, h:13}},
+            {q:"【畢氏定理】對邊 3，鄰邊 4，先求斜邊，再求 sin θ？", t:"3", b:"5", draw:{o:3, a:4, h:"?"}},
+            {q:"【畢氏定理】鄰邊 12，斜邊 13，先求對邊，再求 tan θ？", t:"5", b:"12", draw:{o:"?", a:12, h:13}},
+            {q:"【終極挑戰】對邊 8，鄰邊 15，先求斜邊，再求 cos θ？", t:"15", b:"17", draw:{o:8, a:15, h:"?"}}
+        ]}
+    };
+
+    function startLevel(lv) {
+        curLv = lv; curQ = 1; lScore = 0;
+        document.getElementById('p-map').classList.remove('active');
+        document.getElementById('p-game').classList.add('active');
+        loadTask();
+    }
+
+    function loadTask() {
+        // 重置輸入格
+        uT = ""; uB = ""; uChoice = "";
+        document.getElementById('box-t').innerText = "?";
+        document.getElementById('box-b').innerText = "?";
+        setFocus('t');
+
+        document.getElementById('lv-title').innerText = DB[curLv].name;
+        document.getElementById('q-idx').innerText = curQ+"/5";
+        document.getElementById('mode-sum').style.display = "none";
+        document.getElementById('mode-choice').style.display = "none";
+        document.getElementById('mode-math').style.display = "none";
+        document.getElementById('next-btn').style.display = "none";
+        document.getElementById('stage').style.display = "block";
+
+        const task = DB[curLv].tasks[curQ-1];
+
+        if(curLv === 1) {
+            document.getElementById('stage').style.display = "none";
+            document.getElementById('mode-sum').style.display = "block";
+            document.getElementById('next-btn').style.display = "block";
+            document.getElementById('q-text').innerText = "請完成誓言公式";
+            const words = ["參考角角度","面積","放大","比值","周界"].sort(()=>Math.random()-0.5);
+            document.getElementById('word-bank').innerHTML = words.map(w => `<div class="btn" onclick="fillSlot('${w}')">${w}</div>`).join('');
+        } else if(curLv === 3 || (curLv === 5 && curQ <= 5)) {
+            document.getElementById('q-text').innerText = task.q;
+            drawDynamicTri(task.draw);
+            document.getElementById('mode-math').style.display = "block";
+        } else if(curLv === 2) {
+            document.getElementById('q-text').innerText = task.q;
+            drawDynamicTri(task.draw);
+            document.getElementById('mode-choice').style.display = "grid";
+            document.getElementById('mode-choice').innerHTML = ["對邊","鄰邊","斜邊"].map(o => `<div class="btn" onclick="uChoice='${o}';handleVerify()">${o}</div>`).join('');
+        } else {
+            document.getElementById('q-text').innerText = task.q;
+            drawDynamicTri({o:"", a:"", h:""});
+            document.getElementById('mode-choice').style.display = "grid";
+            const opts = curLv === 4 ? ["sin θ","cos θ","tan θ","三角比"] : ["變大","變小","不變","比值"];
+            document.getElementById('mode-choice').innerHTML = opts.map(o => `<div class="btn" onclick="uChoice='${o}';handleVerify()">${o}</div>`).join('');
+        }
+    }
+
+    // 動態繪製三角形，保證長度比例正確
+    function drawDynamicTri(d) {
+        const svg = document.getElementById('svg');
+        // 設定基礎比例：若無數據則用3:4:5預設
+        const oVal = (typeof d.o === 'number') ? d.o : 3;
+        const aVal = (typeof d.a === 'number') ? d.a : 4;
+        
+        // 放大倍率調整
+        const scale = Math.min(180/oVal, 250/aVal, 40);
+        const h = oVal * scale;
+        const w = aVal * scale;
+        
+        const startX = 80;
+        const startY = 250;
+        
+        // 顏色判斷
+        const oCol = d.o === "紅" ? "red" : "#333";
+        const aCol = d.a === "紅" ? "red" : "#333";
+        const hCol = d.h === "紅" ? "red" : "#333";
+
+        svg.innerHTML = `
+            <path d="M ${startX} ${startY} L ${startX+w} ${startY} L ${startX} ${startY-h} Z" fill="none" stroke="#333" stroke-width="4"/>
+            <line x1="${startX}" y1="${startY}" x2="${startX}" y2="${startY-h}" stroke="${oCol}" stroke-width="${d.o==="紅"?8:4}" />
+            <line x1="${startX}" y1="${startY}" x2="${startX+w}" y2="${startY}" stroke="${aCol}" stroke-width="${d.a==="紅"?8:4}" />
+            <line x1="${startX}" y1="${startY-h}" x2="${startX+w}" y2="${startY}" stroke="${hCol}" stroke-width="${d.h==="紅"?8:4}" />
+            
+            <path d="M ${startX} ${startY-20} L ${startX+20} ${startY-20} L ${startX+20} ${startY}" fill="none" stroke="#333" stroke-width="2"/>
+            <text x="${startX+w-40}" y="${startY-10}" font-size="24">θ</text>
+            
+            <text x="${startX-45}" y="${startY-h/2}" font-size="20" fill="${oCol}">${d.o}</text>
+            <text x="${startX+w/2}" y="${startY+35}" font-size="20" fill="${aCol}">${d.a}</text>
+            <text x="${startX+w/2+10}" y="${startY-h/2-10}" font-size="20" fill="${hCol}">${d.h}</text>
+        `;
+    }
+
+    function fillSlot(w) {
+        for(let i=1; i<=3; i++) if(!slots[i]) { slots[i]=w; document.getElementById('slot'+i).innerText=w; break; }
+    }
+    function clearSlot(i) { slots[i]=""; document.getElementById('slot'+i).innerText="____"; }
+
+    function numIn(n) {
+        if(n==='C') { if(focusSide==='t') uT=""; else uB=""; }
+        else { if(focusSide==='t') uT+=n; else uB+=n; }
+        document.getElementById('box-t').innerText = uT || "?";
+        document.getElementById('box-b').innerText = uB || "?";
+    }
+    function setFocus(s) {
+        focusSide = s;
+        document.getElementById('box-t').className = 'frac-input' + (s==='t'?' focus':'');
+        document.getElementById('box-b').className = 'frac-input' + (s==='b'?' focus':'');
+    }
+
+    function handleVerify() {
+        let isCorrect = false;
+        const task = DB[curLv].tasks[curQ-1];
+        if(curLv === 1) {
+            if(slots[1]==="參考角角度" && slots[2]==="放大" && slots[3]==="比值") { isCorrect=true; lScore=25; }
+        } else if(task.t) {
+            if(uT === task.t && uB === task.b) isCorrect=true;
+        } else {
+            if(uChoice === task.a) isCorrect=true;
+        }
+
+        if(isCorrect) {
+            if(curLv !== 1) lScore += 5;
+            showReward();
+        } else {
+            alert("❌ 數值或比例不正確！記得分數要「化簡」喔。");
+        }
+    }
+
+    function showReward() {
+        const rw = document.getElementById('reward');
+        rw.style.display = 'flex';
+    }
+
+    function closeReward() {
+        document.getElementById('reward').style.display = 'none';
+        if(curLv === 1 || curQ === 5) {
+            scores[curLv] = lScore;
+            toHome();
+        } else {
+            curQ++;
+            loadTask();
+        }
+    }
+
+    function toHome() {
+        document.getElementById('p-game').classList.remove('active');
+        document.getElementById('p-map').classList.add('active');
+        let total = 0;
+        for(let i=1; i<=5; i++) {
+            document.getElementById('s'+i).innerText = scores[i] + "/25";
+            if(scores[i]>0) document.getElementById('n'+i).classList.add('done');
+            total += scores[i];
+        }
+        document.getElementById('total-score').innerText = "總積分：" + total;
+        slots = {1:"", 2:"", 3:""};
+    }
+</script>
+</body>
+</html>
